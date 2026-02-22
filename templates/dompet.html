@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Dompet - Catatan Keuangan{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="fas fa-wallet"></i> Kelola Dompet</h1>
+        <button class="btn btn-primary" onclick="openDompetModal()">
+            <i class="fas fa-plus"></i> Tambah Dompet
+        </button>
+    </div>
+
+    <div class="wallet-grid-large">
+        {% for d in dompet %}
+        <div class="wallet-card-large" style="border-top-color: {{ d.warna }}">
+            <div class="wallet-card-header" style="background: {{ d.warna }}10">
+                <span class="wallet-icon-large" style="background: {{ d.warna }}; color: white">
+                    {{ d.icon }}
+                </span>
+                <div class="wallet-info">
+                    <h3>{{ d.nama }}</h3>
+                    <span class="wallet-type-badge">{{ d.tipe.title() }}</span>
+                </div>
+            </div>
+            <div class="wallet-card-body">
+                <div class="balance-display">
+                    <span class="balance-label">Saldo</span>
+                    <span class="balance-value">Rp {{ "{:,.0f}".format(d.saldo) }}</span>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Modal Tambah Dompet -->
+<div class="modal" id="dompetModal">
+    <div class="modal-content modal-small">
+        <div class="modal-header">
+            <h3>Tambah Dompet Baru</h3>
+            <button class="modal-close" onclick="closeDompetModal()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <form id="formDompet" class="modal-form">
+            <div class="form-group">
+                <label>Nama Dompet</label>
+                <input type="text" name="nama" required placeholder="Contoh: Rekening Bank">
+            </div>
+            <div class="form-group">
+                <label>Tipe</label>
+                <select name="tipe" required>
+                    <option value="cash">Cash (Tunai)</option>
+                    <option value="digital">Digital (E-Wallet)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Icon</label>
+                <select name="icon">
+                    <option value="💵">💵 Uang</option>
+                    <option value="💳">💳 Kartu</option>
+                    <option value="🏦">🏦 Bank</option>
+                    <option value="📱">📱 Digital</option>
+                    <option value="💰">💰 Dompet</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Warna</label>
+                <input type="color" name="warna" value="#2196F3">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">
+                <i class="fas fa-save"></i> Simpan Dompet
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+function openDompetModal() {
+    document.getElementById('dompetModal').classList.add('active');
+}
+
+function closeDompetModal() {
+    document.getElementById('dompetModal').classList.remove('active');
+}
+
+document.getElementById('formDompet').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+    const data = Object.fromEntries(formData);
+    
+    fetch('/api/dompet', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            location.reload();
+        } else {
+            alert('Gagal menambah dompet: ' + result.error);
+        }
+    })
+    .catch(error => alert('Terjadi kesalahan: ' + error));
+});
+</script>
+{% endblock %}

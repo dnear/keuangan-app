@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Catatan Keuangan{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    {% if session.get('user_id') %}
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <div class="logo">
+                <i class="fas fa-wallet"></i>
+                <span>MoneyTrack</span>
+            </div>
+        </div>
+        <div class="nav-links" id="navLinks">
+            <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}active{% endif %}">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+            <a href="{{ url_for('transaksi') }}" class="{% if request.endpoint == 'transaksi' %}active{% endif %}">
+                <i class="fas fa-exchange-alt"></i> Transaksi
+            </a>
+            <a href="{{ url_for('dompet') }}" class="{% if request.endpoint == 'dompet' %}active{% endif %}">
+                <i class="fas fa-wallet"></i> Dompet
+            </a>
+            <a href="{{ url_for('budget') }}" class="{% if request.endpoint == 'budget' %}active{% endif %}">
+                <i class="fas fa-chart-pie"></i> Budget
+            </a>
+            <a href="{{ url_for('laporan') }}" class="{% if request.endpoint == 'laporan' %}active{% endif %}">
+                <i class="fas fa-chart-bar"></i> Laporan
+            </a>
+        </div>
+        <div class="nav-user">
+            <div class="user-info">
+                <span class="user-name">{{ session.get('nama_lengkap', session.get('username')) }}</span>
+                <a href="{{ url_for('logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+            </div>
+            <button class="mobile-menu-btn" id="mobileMenuBtn">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </nav>
+    {% endif %}
+
+    <!-- Main Content -->
+    <main class="{% if session.get('user_id') %}main-content{% endif %}">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="flash flash-{{ category }}">
+                            {{ message }}
+                            <button class="flash-close" onclick="this.parentElement.remove()">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    {% if session.get('user_id') %}
+    <!-- Floating Action Button -->
+    <button class="fab" id="fabBtn" onclick="openModal()">
+        <i class="fas fa-plus"></i>
+    </button>
+
+    <!-- Modal Tambah Transaksi -->
+    <div class="modal" id="transaksiModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Tambah Transaksi</h3>
+                <button class="modal-close" onclick="closeModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="formTransaksi" class="modal-form">
+                <div class="form-group">
+                    <label>Tipe Transaksi</label>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="tipe" value="pemasukan" checked>
+                            <span class="radio-custom pemasukan">
+                                <i class="fas fa-arrow-down"></i> Pemasukan
+                            </span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="tipe" value="pengeluaran">
+                            <span class="radio-custom pengeluaran">
+                                <i class="fas fa-arrow-up"></i> Pengeluaran
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Jumlah (Rp)</label>
+                    <input type="number" name="jumlah" required min="0" step="100" placeholder="0">
+                </div>
+
+                <div class="form-group">
+                    <label>Kategori</label>
+                    <select name="kategori_id" required id="kategoriSelect">
+                        <option value="">Pilih Kategori</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Dompet</label>
+                    <select name="dompet_id" required id="dompetSelect">
+                        <option value="">Pilih Dompet</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Tanggal</label>
+                    <input type="date" name="tanggal" required id="tanggalInput">
+                </div>
+
+                <div class="form-group">
+                    <label>Deskripsi (Opsional)</label>
+                    <input type="text" name="deskripsi" placeholder="Tambahkan catatan...">
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i class="fas fa-save"></i> Simpan Transaksi
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

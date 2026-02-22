@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Laporan - Catatan Keuangan{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="fas fa-chart-bar"></i> Laporan Keuangan</h1>
+        <div class="header-actions">
+            <form method="GET" class="inline-form">
+                <select name="bulan" onchange="this.form.submit()">
+                    {% for i in range(1, 13) %}
+                    <option value="{{ i }}" {% if i == bulan %}selected{% endif %}>
+                        {{ ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 
+                             'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][i-1] }}
+                    </option>
+                    {% endfor %}
+                </select>
+                <select name="tahun" onchange="this.form.submit()">
+                    {% for y in range(2020, 2026) %}
+                    <option value="{{ y }}" {% if y == tahun %}selected{% endif %}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+            <div class="export-actions">
+                <a href="{{ url_for('export_pdf', bulan=bulan, tahun=tahun) }}" class="btn btn-danger">
+                    <i class="fas fa-file-pdf"></i> Export PDF
+                </a>
+                <a href="{{ url_for('export_excel', bulan=bulan, tahun=tahun) }}" class="btn btn-success">
+                    <i class="fas fa-file-excel"></i> Export Excel
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="summary-cards">
+        <div class="card card-income">
+            <div class="card-icon"><i class="fas fa-arrow-down"></i></div>
+            <div class="card-info">
+                <span class="card-label">Total Pemasukan</span>
+                <span class="card-value">Rp {{ "{:,.0f}".format(ringkasan.pemasukan) }}</span>
+            </div>
+        </div>
+        <div class="card card-expense">
+            <div class="card-icon"><i class="fas fa-arrow-up"></i></div>
+            <div class="card-info">
+                <span class="card-label">Total Pengeluaran</span>
+                <span class="card-value">Rp {{ "{:,.0f}".format(ringkasan.pengeluaran) }}</span>
+            </div>
+        </div>
+        <div class="card card-balance {% if ringkasan.saldo >= 0 %}positive{% else %}negative{% endif %}">
+            <div class="card-icon"><i class="fas fa-wallet"></i></div>
+            <div class="card-info">
+                <span class="card-label">Saldo</span>
+                <span class="card-value">Rp {{ "{:,.0f}".format(ringkasan.saldo) }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="chart-section">
+        <div class="chart-card">
+            <h3><i class="fas fa-chart-pie"></i> Pengeluaran per Kategori</h3>
+            <div class="chart-wrapper">
+                <img id="chartLaporan" src="" alt="Chart" style="width: 100%;">
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Breakdown -->
+    {% if ringkasan.pengeluaran_kategori %}
+    <div class="section">
+        <h2 class="section-title"><i class="fas fa-list"></i> Rincian Pengeluaran per Kategori</h2>
+        <div class="category-breakdown">
+            {% for k in ringkasan.pengeluaran_kategori %}
+            <div class="category-item">
+                <div class="category-bar-wrap">
+                    <div class="category-icon" style="background: {{ k.warna }}20; color: {{ k.warna }}">
+                        {{ k.icon }}
+                    </div>
+                    <div class="category-info">
+                        <span class="category-name">{{ k.nama }}</span>
+                        <div class="category-bar">
+                            {% set max_val = ringkasan.pengeluaran_kategori[0].total %}
+                            {% set width = (k.total / max_val * 100) if max_val > 0 else 0 %}
+                            <div class="category-fill" style="width: {{ width }}%; background: {{ k.warna }}"></div>
+                        </div>
+                    </div>
+                </div>
+                <span class="category-amount">Rp {{ "{:,.0f}".format(k.total) }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Yearly Stats -->
+    {% if statistik %}
+    <div class="section">
+        <h2 class="section-title"><i class="fas fa-calendar-alt"></i> Statistik Tahun {{ tahun }}</h2>
+        <div class="data-card">
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Bulan</th>
+                            <th>Pemasukan</th>
+                            <th>Pengeluaran</th>
+                            <th>Saldo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in statistik %}
+                        {% set saldo = s.pemasukan - s.pengeluaran %}
+                        <tr>
+                            <td>{{ ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 
+                                    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][s.bulan|int - 1] }}</td>
+                            <td class="text-success">Rp {{ "{:,.0f}".format(s.pemasukan) }}</td>
+                            <td class="text-danger">Rp {{ "{:,.0f}".format(s.pengeluaran) }}</td>
+                            <td class="{% if saldo >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                Rp {{ "{:,.0f}".format(saldo) }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadChart();
+});
+
+function loadChart() {
+    const bulan = {{ bulan }};
+    const tahun = {{ tahun }};
+    
+    fetch(`/api/chart/bulanan?bulan=${bulan}&tahun=${tahun}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.chart) {
+                document.getElementById('chartLaporan').src = 'data:image/png;base64,' + data.chart;
+            }
+        })
+        .catch(error => console.error('Error loading chart:', error));
+}
+</script>
+{% endblock %}

@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}Transaksi - Catatan Keuangan{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="fas fa-exchange-alt"></i> Daftar Transaksi</h1>
+        <button class="btn btn-primary" onclick="openModal()">
+            <i class="fas fa-plus"></i> Tambah Transaksi
+        </button>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="filter-card">
+        <form method="GET" action="{{ url_for('transaksi') }}" class="filter-form">
+            <div class="filter-group">
+                <label>Tipe</label>
+                <select name="tipe">
+                    <option value="">Semua</option>
+                    <option value="pemasukan" {% if filter_tipe == 'pemasukan' %}selected{% endif %}>Pemasukan</option>
+                    <option value="pengeluaran" {% if filter_tipe == 'pengeluaran' %}selected{% endif %}>Pengeluaran</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Kategori</label>
+                <select name="kategori_id">
+                    <option value="">Semua</option>
+                    {% for k in kategori %}
+                    <option value="{{ k.id }}" {% if filter_kategori == k.id %}selected{% endif %}>
+                        {{ k.icon }} {{ k.nama }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Dompet</label>
+                <select name="dompet_id">
+                    <option value="">Semua</option>
+                    {% for d in dompet %}
+                    <option value="{{ d.id }}" {% if filter_dompet == d.id %}selected{% endif %}>
+                        {{ d.icon }} {{ d.nama }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Dari Tanggal</label>
+                <input type="date" name="tanggal_mulai" value="{{ request.args.get('tanggal_mulai', '') }}">
+            </div>
+            <div class="filter-group">
+                <label>Sampai Tanggal</label>
+                <input type="date" name="tanggal_selesai" value="{{ request.args.get('tanggal_selesai', '') }}">
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-filter"></i> Filter
+                </button>
+                <a href="{{ url_for('transaksi') }}" class="btn btn-outline">
+                    <i class="fas fa-undo"></i> Reset
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Transaction List -->
+    <div class="data-card">
+        {% if transaksi %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Kategori</th>
+                        <th>Deskripsi</th>
+                        <th>Dompet</th>
+                        <th>Jumlah</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in transaksi %}
+                    <tr>
+                        <td>{{ t.tanggal }}</td>
+                        <td>
+                            <span class="badge" style="background: {{ t.kategori_warna }}20; color: {{ t.kategori_warna }}">
+                                {{ t.kategori_icon }} {{ t.kategori_nama }}
+                            </span>
+                        </td>
+                        <td>{{ t.deskripsi or '-' }}</td>
+                        <td>
+                            <span class="badge badge-outline">
+                                {{ t.dompet_icon }} {{ t.dompet_nama }}
+                            </span>
+                        </td>
+                        <td class="{% if t.tipe == 'pemasukan' %}text-success{% else %}text-danger{% endif %}">
+                            {% if t.tipe == 'pemasukan' %}+{% else %}-{% endif %}
+                            Rp {{ "{:,.0f}".format(t.jumlah) }}
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-danger" onclick="hapusTransaksi({{ t.id }})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-inbox"></i>
+            <h3>Tidak ada transaksi</h3>
+            <p>Belum ada transaksi yang sesuai dengan filter</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function hapusTransaksi(id) {
+    if (confirm('Apakah Anda yakin ingin menghapus transaksi ini?')) {
+        fetch(`/api/transaksi/${id}`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Gagal menghapus transaksi: ' + data.error);
+            }
+        })
+        .catch(error => {
+            alert('Terjadi kesalahan: ' + error);
+        });
+    }
+}
+</script>
+{% endblock %}

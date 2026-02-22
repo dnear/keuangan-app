@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Budget - Catatan Keuangan{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="fas fa-chart-pie"></i> Budgeting</h1>
+        <div class="header-actions">
+            <form method="GET" class="inline-form">
+                <select name="bulan" onchange="this.form.submit()">
+                    {% for i in range(1, 13) %}
+                    <option value="{{ i }}" {% if i == bulan %}selected{% endif %}>
+                        {{ ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 
+                             'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][i-1] }}
+                    </option>
+                    {% endfor %}
+                </select>
+                <select name="tahun" onchange="this.form.submit()">
+                    {% for y in range(2020, 2026) %}
+                    <option value="{{ y }}" {% if y == tahun %}selected{% endif %}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+            <button class="btn btn-primary" onclick="openBudgetModal()">
+                <i class="fas fa-plus"></i> Set Budget
+            </button>
+        </div>
+    </div>
+
+    {% if budgets %}
+    <div class="budget-grid">
+        {% for b in budgets %}
+        <div class="budget-card {% if b.persentase > 100 %}over-budget{% elif b.persentase > 80 %}warning{% endif %}">
+            <div class="budget-card-header">
+                <div class="budget-icon-wrap" style="background: {{ b.kategori_warna }}20; color: {{ b.kategori_warna }}">
+                    {{ b.kategori_icon }}
+                </div>
+                <div class="budget-title-wrap">
+                    <h4>{{ b.kategori_nama }}</h4>
+                    <span class="budget-period">{{ nama_bulan }} {{ tahun }}</span>
+                </div>
+            </div>
+            <div class="budget-progress-wrap">
+                <div class="progress-bar-large">
+                    <div class="progress-fill-large" style="width: {{ b.persentase if b.persentase <= 100 else 100 }}%"></div>
+                </div>
+                <div class="budget-stats">
+                    <span class="stat-used">Terpakai: Rp {{ "{:,.0f}".format(b.terpakai) }}</span>
+                    <span class="stat-percent">{{ "{:.1f}".format(b.persentase) }}%</span>
+                </div>
+            </div>
+            <div class="budget-footer">
+                <div class="budget-total">
+                    <span>Budget: Rp {{ "{:,.0f}".format(b.jumlah) }}</span>
+                </div>
+                <div class="budget-remaining {% if b.sisa < 0 %}negative{% endif %}">
+                    Sisa: Rp {{ "{:,.0f}".format(b.sisa) }}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-bullseye"></i>
+        <h3>Belum ada budget</h3>
+        <p>Atur budget untuk mengontrol pengeluaran Anda</p>
+        <button class="btn btn-primary" onclick="openBudgetModal()">
+            <i class="fas fa-plus"></i> Buat Budget Pertama
+        </button>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modal Set Budget -->
+<div class="modal" id="budgetModal">
+    <div class="modal-content modal-small">
+        <div class="modal-header">
+            <h3>Atur Budget</h3>
+            <button class="modal-close" onclick="closeBudgetModal()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <form id="formBudget" class="modal-form">
+            <div class="form-group">
+                <label>Kategori</label>
+                <select name="kategori_id" required>
+                    <option value="">Pilih Kategori</option>
+                    {% for k in kategori %}
+                    <option value="{{ k.id }}">{{ k.icon }} {{ k.nama }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Bulan</label>
+                    <select name="bulan" required>
+                        {% for i in range(1, 13) %}
+                        <option value="{{ i }}" {% if i == bulan %}selected{% endif %}>{{ i }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Tahun</label>
+                    <select name="tahun" required>
+                        {% for y in range(2020, 2026) %}
+                        <option value="{{ y }}" {% if y == tahun %}selected{% endif %}>{{ y }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Jumlah Budget (Rp)</label>
+                <input type="number" name="jumlah" required min="0" step="1000" placeholder="0">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">
+                <i class="fas fa-save"></i> Simpan Budget
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+function openBudgetModal() {
+    document.getElementById('budgetModal').classList.add('active');
+}
+
+function closeBudgetModal() {
+    document.getElementById('budgetModal').classList.remove('active');
+}
+
+document.getElementById('formBudget').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+    const data = Object.fromEntries(formData);
+    
+    fetch('/api/budget', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            location.reload();
+        } else {
+            alert('Gagal menyimpan budget: ' + result.error);
+        }
+    })
+    .catch(error => alert('Terjadi kesalahan: ' + error));
+});
+</script>
+{% endblock %}

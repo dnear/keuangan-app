@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}Kategori - Catatan Keuangan{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="fas fa-tags"></i> Kelola Kategori</h1>
+        <button class="btn btn-primary" onclick="openKategoriModal()">
+            <i class="fas fa-plus"></i> Tambah Kategori
+        </button>
+    </div>
+
+    <div class="kategori-sections">
+        <!-- Pemasukan -->
+        <div class="section">
+            <h2 class="section-title">
+                <i class="fas fa-arrow-down" style="color: var(--secondary)"></i> 
+                Kategori Pemasukan
+            </h2>
+            <div class="kategori-grid">
+                {% for k in kategori if k.tipe == 'pemasukan' %}
+                <div class="kategori-card" style="border-left-color: {{ k.warna }}">
+                    <div class="kategori-icon" style="background: {{ k.warna }}20; color: {{ k.warna }}">
+                        {{ k.icon }}
+                    </div>
+                    <span class="kategori-name">{{ k.nama }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Pengeluaran -->
+        <div class="section">
+            <h2 class="section-title">
+                <i class="fas fa-arrow-up" style="color: var(--accent-red)"></i> 
+                Kategori Pengeluaran
+            </h2>
+            <div class="kategori-grid">
+                {% for k in kategori if k.tipe == 'pengeluaran' %}
+                <div class="kategori-card" style="border-left-color: {{ k.warna }}">
+                    <div class="kategori-icon" style="background: {{ k.warna }}20; color: {{ k.warna }}">
+                        {{ k.icon }}
+                    </div>
+                    <span class="kategori-name">{{ k.nama }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tambah Kategori -->
+<div class="modal" id="kategoriModal">
+    <div class="modal-content modal-small">
+        <div class="modal-header">
+            <h3>Tambah Kategori Baru</h3>
+            <button class="modal-close" onclick="closeKategoriModal()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <form id="formKategori" class="modal-form">
+            <div class="form-group">
+                <label>Nama Kategori</label>
+                <input type="text" name="nama" required placeholder="Contoh: Investasi">
+            </div>
+            <div class="form-group">
+                <label>Tipe</label>
+                <select name="tipe" required>
+                    <option value="pemasukan">Pemasukan</option>
+                    <option value="pengeluaran">Pengeluaran</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Icon</label>
+                <select name="icon">
+                    <option value="💰">💰 Uang</option>
+                    <option value="💵">💵 Dollar</option>
+                    <option value="💳">💳 Kartu</option>
+                    <option value="🏦">🏦 Bank</option>
+                    <option value="📈">📈 Naik</option>
+                    <option value="📉">📉 Turun</option>
+                    <option value="🍔">🍔 Makanan</option>
+                    <option value="🚗">🚗 Transport</option>
+                    <option value="🛍️">🛍️ Belanja</option>
+                    <option value="🎮">🎮 Hiburan</option>
+                    <option value="⚕️">⚕️ Kesehatan</option>
+                    <option value="📚">📚 Pendidikan</option>
+                    <option value="📄">📄 Tagihan</option>
+                    <option value="📝">📝 Lainnya</option>
+                    <option value="💼">💼 Kerja</option>
+                    <option value="🎁">🎁 Bonus</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Warna</label>
+                <input type="color" name="warna" value="#4CAF50">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">
+                <i class="fas fa-save"></i> Simpan Kategori
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+function openKategoriModal() {
+    document.getElementById('kategoriModal').classList.add('active');
+}
+
+function closeKategoriModal() {
+    document.getElementById('kategoriModal').classList.remove('active');
+}
+
+document.getElementById('formKategori').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+    const data = Object.fromEntries(formData);
+    
+    fetch('/api/kategori', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            location.reload();
+        } else {
+            alert('Gagal menambah kategori: ' + result.error);
+        }
+    })
+    .catch(error => alert('Terjadi kesalahan: ' + error));
+});
+</script>
+
+<style>
+.kategori-sections {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xl);
+}
+
+.kategori-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: var(--space-md);
+}
+
+.kategori-card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-md);
+    background: var(--bg-card);
+    backdrop-filter: blur(10px);
+    border-radius: var(--radius-lg);
+    border-left: 4px solid;
+    box-shadow: var(--shadow-sm), 0 0 0 1px var(--border-light);
+    transition: var(--transition-fast);
+}
+
+.kategori-card:hover {
+    transform: translateX(4px);
+    box-shadow: var(--shadow-md), 0 0 0 1px var(--border-light);
+}
+
+.kategori-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+}
+
+.kategori-name {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+</style>
+{% endblock %}
